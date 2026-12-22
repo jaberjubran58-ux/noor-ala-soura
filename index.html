@@ -98,7 +98,7 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 <label for="shadeRange">تعتيم خلف النص</label>
 <input type="range" id="shadeRange" min="0" max="80" value="38">
 </section>
-<div class="note">الآيات الجاهزة من ترجمة فاندايك العربية — الخلفيات مرسومة خصيصاً لهذا التطبيق</div>
+<div class="note">الآيات الجاهزة من ترجمة فاندايك العربية — خلفيات طبيعية فوتوغرافية مختارة بعناية</div>
 </main>
 <script>
 const BACKGROUNDS=[
@@ -112,7 +112,7 @@ const state={bg:'sunrise',ratio:'square',pos:'center',color:'#ffffff',font:100,s
 const $=id=>document.getElementById(id);
 const imgCache={};
 function loadBg(id){return new Promise(res=>{if(imgCache[id])return res(imgCache[id]);
- const im=new Image();im.onload=()=>{imgCache[id]=im;res(im)};im.src='bg/'+id+'.jpg';});}
+ const im=new Image();im.onload=()=>{imgCache[id]=im;res(im)};im.src='bg/'+id+'.jpg?v=20261223';});}
 
 function wrapText(ctx,text,maxW){
  const words=text.trim().split(/\s+/);const lines=[];let line='';
@@ -173,7 +173,7 @@ function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(asy
 const grid=$('bgGrid');
 BACKGROUNDS.forEach(b=>{
  const btn=document.createElement('button');btn.className='thumb'+(b.id===state.bg?' sel':'');
- btn.innerHTML='<img src="bg/'+b.id+'.jpg" alt="'+b.name+'"><span>'+b.name+'</span>';
+ btn.innerHTML='<img src="bg/'+b.id+'.jpg?v=20261223" alt="'+b.name+'"><span>'+b.name+'</span>';
  btn.onclick=()=>{state.bg=b.id;document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('sel'));btn.classList.add('sel');redraw();};
  grid.appendChild(btn);
 });
