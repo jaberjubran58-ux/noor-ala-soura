@@ -16,7 +16,9 @@ main{max-width:760px;margin:0 auto;padding:10px 14px 40px}
 .card{background:rgba(255,255,255,.06);border:1px solid rgba(242,207,139,.25);border-radius:18px;padding:16px;margin:14px 0;backdrop-filter:blur(4px)}
 .card h2{margin:0 0 12px;font-size:18px;color:#f2cf8b}
 #previewWrap{text-align:center}
-canvas#preview{max-width:100%;height:auto;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);background:#223}
+canvas#preview{max-width:100%;height:auto;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);background:#223;cursor:grab}
+canvas#preview.dragging{cursor:grabbing}
+.dragHint{margin-top:10px;font-size:15px;color:#f2cf8b;font-weight:700}
 .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:13px 20px;font-size:16px;font-weight:700}
 .primary{background:linear-gradient(180deg,#f2cf8b,#d9a94f);color:#2a1e05}
@@ -50,7 +52,9 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 <main>
 <section class="card" id="previewWrap">
 <canvas id="preview" width="1080" height="1080"></canvas>
+<div class="dragHint">✋ اسحب الآية بإصبعك لوضعها حيث تريد</div>
 <div class="btns">
+<button class="ghost" id="centerBtn">⊙ إعادة توسيط الآية</button>
 <button class="primary" id="downloadBtn">⬇ تنزيل الصورة PNG</button>
 <button class="ghost" id="shareBtn">مشاركة</button>
 <button class="ghost" id="shuffleBtn">🎲 خلط</button>
@@ -108,7 +112,10 @@ const BACKGROUNDS=[
  {id:'snow',name:'ثلج'},{id:'valley',name:'وادي'},{id:'sunrise',name:'شروق'}];
 const VERSES=[{"text": "ٱلرَّبُّ رَاعِيَّ فَلَا يُعْوِزُنِي شَيْءٌ.", "ref": "مزمور 23: 1"}, {"text": "أَيْضًا إِذَا سِرْتُ فِي وَادِي ظِلِّ ٱلْمَوْتِ لَا أَخَافُ شَرًّا، لِأَنَّكَ أَنْتَ مَعِي. عَصَاكَ وَعُكَّازُكَ هُمَا يُعَزِّيَانِنِي.", "ref": "مزمور 23: 4"}, {"text": "اَلرَّبُّ نُورِي وَخَلَاصِي، مِمَّنْ أَخَافُ؟ ٱلرَّبُّ حِصْنُ حَيَاتِي، مِمَّنْ أَرْتَعِبُ؟", "ref": "مزمور 27: 1"}, {"text": "قَرِيبٌ هُوَ ٱلرَّبُّ مِنَ ٱلْمُنْكَسِرِي ٱلْقُلُوبِ، وَيُخَلِّصُ ٱلْمُنْسَحِقِي ٱلرُّوحِ.", "ref": "مزمور 34: 18"}, {"text": "سَلِّمْ لِلرَّبِّ طَرِيقَكَ وَٱتَّكِلْ عَلَيْهِ وَهُوَ يُجْرِي،", "ref": "مزمور 37: 5"}, {"text": "ٱللهُ لَنَا مَلْجَأٌ وَقُوَّةٌ. عَوْنًا فِي ٱلضِّيْقَاتِ وُجِدَ شَدِيدًا.", "ref": "مزمور 46: 1"}, {"text": "أَلْقِ عَلَى ٱلرَّبِّ هَمَّكَ فَهُوَ يَعُولُكَ. لَا يَدَعُ ٱلصِّدِّيقَ يَتَزَعْزَعُ إِلَى ٱلْأَبَدِ.", "ref": "مزمور 55: 22"}, {"text": "أَقُولُ لِلرَّبِّ: «مَلْجَإِي وَحِصْنِي. إِلَهِي فَأَتَّكِلُ عَلَيْهِ».", "ref": "مزمور 91: 2"}, {"text": "هَذَا هُوَ ٱلْيَوْمُ ٱلَّذِي صَنَعُهُ ٱلرَّبُّ، نَبْتَهِجُ وَنَفْرَحُ فِيهِ.", "ref": "مزمور 118: 24"}, {"text": "ٱلرَّبُّ يَحْفَظُ خُرُوجَكَ وَدُخُولَكَ مِنَ ٱلْآنَ وَإِلَى ٱلدَّهْرِ.", "ref": "مزمور 121: 8"}, {"text": "أَحْمَدُكَ مِنْ أَجْلِ أَنِّي قَدِ ٱمْتَزْتُ عَجَبًا. عَجِيبَةٌ هِيَ أَعْمَالُكَ، وَنَفْسِي تَعْرِفُ ذَلِكَ يَقِينًا.", "ref": "مزمور 139: 14"}, {"text": "اَلسَّمَاوَاتُ تُحَدِّثُ بِمَجْدِ ٱللهِ، وَٱلْفَلَكُ يُخْبِرُ بِعَمَلِ يَدَيْهِ.", "ref": "مزمور 19: 1"}, {"text": "وَأَمَّا مُنْتَظِرُو ٱلرَّبِّ فَيُجَدِّدُونَ قُوَّةً. يَرْفَعُونَ أَجْنِحَةً كَٱلنُّسُورِ. يَرْكُضُونَ وَلَا يَتْعَبُونَ. يَمْشُونَ وَلَا يُعْيُونَ.", "ref": "إشعياء 40: 31"}, {"text": "لَا تَخَفْ لِأَنِّي مَعَكَ. لَا تَتَلَفَّتْ لِأَنِّي إِلَهُكَ. قَدْ أَيَّدْتُكَ وَأَعَنْتُكَ وَعَضَدْتُكَ بِيَمِينِ بِرِّي.", "ref": "إشعياء 41: 10"}, {"text": "إِذَا ٱجْتَزْتَ فِي ٱلْمِيَاهِ فَأَنَا مَعَكَ، وَفِي ٱلْأَنْهَارِ فَلَا تَغْمُرُكَ. إِذَا مَشَيْتَ فِي ٱلنَّارِ فَلَا تُلْذَعُ، وَٱللَّهِيبُ لَا يُحْرِقُكَ.", "ref": "إشعياء 43: 2"}, {"text": "لِأَنِّي عَرَفْتُ ٱلْأَفْكَارَ ٱلَّتِي أَنَا مُفْتَكِرٌ بِهَا عَنْكُمْ، يَقُولُ ٱلرَّبُّ، أَفْكَارَ سَلَامٍ لَا شَرٍّ، لِأُعْطِيَكُمْ آخِرَةً وَرَجَاءً.", "ref": "إرميا 29: 11"}, {"text": "إِنَّهُ مِنْ إِحْسَانَاتِ ٱلرَّبِّ أَنَّنَا لَمْ نَفْنَ، لِأَنَّ مَرَاحِمَهُ لَا تَزُولُ. هِيَ جَدِيدَةٌ فِي كُلِّ صَبَاحٍ. كَثِيرَةٌ أَمَانَتُكَ.", "ref": "مراثي إرميا 3: 22-23"}, {"text": "ٱلرَّبُّ إِلَهُكِ فِي وَسَطِكِ جَبَّارٌ. يُخَلِّصُ. يَبْتَهِجُ بِكِ فَرَحًا. يَسْكُتُ فِي مَحَبَّتِهِ. يَبْتَهِجُ بِكِ بِتَرَنُّمٍ».", "ref": "صفنيا 3: 17"}, {"text": "وَٱلرَّبُّ سَائِرٌ أَمَامَكَ. هُوَ يَكُونُ مَعَكَ. لَا يُهْمِلُكَ وَلَا يَتْرُكُكَ. لَا تَخَفْ وَلَا تَرْتَعِبْ».", "ref": "تثنية 31: 8"}, {"text": "أَمَا أَمَرْتُكَ؟ تَشَدَّدْ وَتَشَجَّعْ! لَا تَرْهَبْ وَلَا تَرْتَعِبْ لِأَنَّ ٱلرَّبَّ إِلَهَكَ مَعَكَ حَيْثُمَا تَذْهَبُ».", "ref": "يشوع 1: 9"}, {"text": "تَوَكَّلْ عَلَى ٱلرَّبِّ بِكُلِّ قَلْبِكَ، وَعَلَى فَهْمِكَ لَا تَعْتَمِدْ.", "ref": "أمثال 3: 5"}, {"text": "أَلْقِ عَلَى ٱلرَّبِّ أَعْمَالَكَ فَتُثَبَّتَ أَفْكَارُكَ.", "ref": "أمثال 16: 3"}, {"text": "اِسْمُ ٱلرَّبِّ بُرْجٌ حَصِينٌ، يَرْكُضُ إِلَيْهِ ٱلصِّدِّيقُ وَيَتَمَنَّعُ.", "ref": "أمثال 18: 10"}, {"text": "ٱلرَّبُّ يُقَاتِلُ عَنْكُمْ وَأَنْتُمْ تَصْمُتُونَ».", "ref": "خروج 14: 14"}, {"text": "فَقَالَ لَهُمُ: «ٱذْهَبُوا كُلُوا ٱلسَّمِينَ، وَٱشْرَبُوا ٱلْحُلْوَ، وَٱبْعَثُوا أَنْصِبَةً لِمَنْ لَمْ يُعَدَّ لَهُ، لِأَنَّ ٱلْيَوْمَ إِنَّمَا هُوَ مُقَدَّسٌ لِسَيِّدِنَا. وَلَا تَحْزَنُوا، لِأَنَّ فَرَحَ ٱلرَّبِّ هُوَ قُوَّتُكُمْ».", "ref": "نحميا 8: 10"}, {"text": "وَهَا أَنَا مَعَكَ، وَأَحْفَظُكَ حَيْثُمَا تَذْهَبُ، وَأَرُدُّكَ إِلَى هَذِهِ ٱلْأَرْضِ، لِأَنِّي لَا أَتْرُكُكَ حَتَّى أَفْعَلَ مَا كَلَّمْتُكَ بِهِ».", "ref": "تكوين 28: 15"}, {"text": "تَعَالَوْا إِلَيَّ يا جَمِيعَ ٱلْمُتْعَبِينَ وَٱلثَّقِيلِي ٱلْأَحْمَالِ، وَأَنَا أُرِيحُكُمْ.", "ref": "متى 11: 28"}, {"text": "وَعَلِّمُوهُمْ أَنْ يَحْفَظُوا جَمِيعَ مَا أَوْصَيْتُكُمْ بِهِ. وَهَا أَنَا مَعَكُمْ كُلَّ ٱلْأَيَّامِ إِلَى ٱنْقِضَاءِ ٱلدَّهْرِ». آمِينَ.", "ref": "متى 28: 20"}, {"text": "فَلْيُضِئْ نُورُكُمْ هَكَذَا قُدَّامَ ٱلنَّاسِ، لِكَيْ يَرَوْا أَعْمَالَكُمُ ٱلْحَسَنَةَ، وَيُمَجِّدُوا أَبَاكُمُ ٱلَّذِي فِي ٱلسَّمَاوَاتِ.", "ref": "متى 5: 16"}, {"text": "لِأَنَّهُ هَكَذَا أَحَبَّ ٱللهُ ٱلْعَالَمَ حَتَّى بَذَلَ ٱبْنَهُ ٱلْوَحِيدَ، لِكَيْ لَا يَهْلِكَ كُلُّ مَنْ يُؤْمِنُ بِهِ، بَلْ تَكُونُ لَهُ ٱلْحَيَاةُ ٱلْأَبَدِيَّةُ.", "ref": "يوحنا 3: 16"}, {"text": "«سَلَامًا أَتْرُكُ لَكُمْ. سَلَامِي أُعْطِيكُمْ. لَيْسَ كَمَا يُعْطِي ٱلْعَالَمُ أُعْطِيكُمْ أَنَا. لَا تَضْطَرِبْ قُلُوبُكُمْ وَلَا تَرْهَبْ.", "ref": "يوحنا 14: 27"}, {"text": "قَدْ كَلَّمْتُكُمْ بِهَذَا لِيَكُونَ لَكُمْ فِيَّ سَلَامٌ. فِي ٱلْعَالَمِ سَيَكُونُ لَكُمْ ضِيقٌ، وَلَكِنْ ثِقُوا: أَنَا قَدْ غَلَبْتُ ٱلْعَالَمَ».", "ref": "يوحنا 16: 33"}, {"text": "ثُمَّ كَلَّمَهُمْ يَسُوعُ أَيْضًا قَائِلًا: «أَنَا هُوَ نُورُ ٱلْعَالَمِ. مَنْ يَتْبَعْنِي فَلَا يَمْشِي فِي ٱلظُّلْمَةِ بَلْ يَكُونُ لَهُ نُورُ ٱلْحَيَاةِ».", "ref": "يوحنا 8: 12"}, {"text": "وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ ٱلْأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ ٱللهَ، ٱلَّذِينَ هُمْ مَدْعُوُّونَ حَسَبَ قَصْدِهِ.", "ref": "رومية 8: 28"}, {"text": "وَلْيَمْلَأْكُمْ إِلَهُ ٱلرَّجَاءِ كُلَّ سُرُورٍ وَسَلَامٍ فِي ٱلْإِيمَانِ، لِتَزْدَادُوا فِي ٱلرَّجَاءِ بِقُوَّةِ ٱلرُّوحِ ٱلْقُدُسِ.", "ref": "رومية 15: 13"}, {"text": "أَسْتَطِيعُ كُلَّ شَيْءٍ فِي ٱلْمَسِيحِ ٱلَّذِي يُقَوِّينِي.", "ref": "فيلبي 4: 13"}, {"text": "فَيَمْلَأُ إِلَهِي كُلَّ ٱحْتِيَاجِكُمْ بِحَسَبِ غِنَاهُ فِي ٱلْمَجْدِ فِي ٱلْمَسِيحِ يَسُوعَ.", "ref": "فيلبي 4: 19"}, {"text": "فَلَا نَفْشَلْ فِي عَمَلِ ٱلْخَيْرِ لِأَنَّنَا سَنَحْصُدُ فِي وَقْتِهِ إِنْ كُنَّا لَا نَكِلُّ.", "ref": "غلاطية 6: 9"}, {"text": "لِتَكُنْ سِيرَتُكُمْ خَالِيَةً مِنْ مَحَبَّةِ ٱلْمَالِ. كُونُوا مُكْتَفِينَ بِمَا عِنْدَكُمْ، لِأَنَّهُ قَالَ: «لَا أُهْمِلُكَ وَلَا أَتْرُكُكَ»،", "ref": "عبرانيين 13: 5"}, {"text": "مُلْقِينَ كُلَّ هَمِّكُمْ عَلَيْهِ، لِأَنَّهُ هُوَ يَعْتَنِي بِكُمْ.", "ref": "1 بطرس 5: 7"}, {"text": "وَٱلْقَادِرُ أَنْ يَفْعَلَ فَوْقَ كُلِّ شَيْءٍ، أَكْثَرَ جِدًّا مِمَّا نَطْلُبُ أَوْ نَفْتَكِرُ، بِحَسَبِ ٱلْقُوَّةِ ٱلَّتِي تَعْمَلُ فِينَا،", "ref": "أفسس 3: 20"}];
 const SIZES={square:[1080,1080],story:[1080,1920],wide:[1920,1080]};
-const state={bg:'sunrise',ratio:'square',pos:'center',color:'#ffffff',font:100,shade:38,verseIdx:0};
+const state={bg:'sunrise',ratio:'square',pos:'center',color:'#ffffff',font:100,shade:38,verseIdx:0,cx:0.5,cy:0.5};
+// آخر موضع مرسوم لكتلة النص في المعاينة (بإحداثيات الكانفس) لاختبار اللمس والسحب
+let lastLayout=null;
+const clamp=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v));
 const $=id=>document.getElementById(id);
 const imgCache={};
 function loadBg(id){return new Promise(res=>{if(imgCache[id])return res(imgCache[id]);
@@ -120,7 +127,7 @@ function wrapText(ctx,text,maxW){
   if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
  if(line)lines.push(line);return lines;}
 
-async function draw(canvas){
+async function draw(canvas,isPreview){
  const [W,H]=SIZES[state.ratio];canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');const img=await loadBg(state.bg);
  // cover-crop background
@@ -128,7 +135,7 @@ async function draw(canvas){
  const dw=img.width*scale,dh=img.height*scale;
  ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
  const text=$('verseText').value.trim(),ref=$('verseRef').value.trim();
- if(!text)return;
+ if(!text){if(isPreview)lastLayout=null;return;}
  const base=Math.min(W,H);
  let fs=base*0.072*(state.font/100);
  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -139,11 +146,17 @@ async function draw(canvas){
  while(lines.length>7&&fs>base*0.035){fs*=0.92;setFont(fs);lines=wrapText(ctx,text,W*0.82);}
  const lh=fs*1.55, refFs=fs*0.52;
  const blockH=lines.length*lh+(ref?refFs*2.1:0);
- let cy=state.pos==='top'?H*0.16+blockH/2:state.pos==='bottom'?H*0.84-blockH/2:H/2;
- // soft shade panel
+ const textW=Math.max(...lines.map(ln=>ctx.measureText(ln).width),fs*3.2);
+ // موضع مركز كتلة النص كنسبة من أبعاد الصورة، محصور داخل الحدود بهامش آمن
+ const margin=base*0.035;
+ const halfW=textW/2, halfH=blockH/2+fs*1.05;
+ const cx=clamp(state.cx*W,margin+halfW,W-margin-halfW);
+ const cy=clamp(state.cy*H,margin+halfH,H-margin-halfH);
+ if(isPreview)lastLayout={cx,cy,halfW:halfW+fs*0.45,halfH,W,H};
+ // soft shade panel (يتحرك مع النص)
  if(state.shade>0){
-  const pw=W*0.9,ph=blockH+fs*1.5,px=(W-pw)/2,py=cy-ph/2,r=fs*0.7;
-  const g=ctx.createRadialGradient(W/2,cy,10,W/2,cy,Math.max(pw,ph)*0.72);
+  const pw=Math.min(W*0.94,textW+fs*1.7),ph=blockH+fs*1.7,px=cx-pw/2,py=cy-ph/2+fs*0.1,r=fs*0.7;
+  const g=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(pw,ph)*0.72);
   g.addColorStop(0,'rgba(8,14,28,'+(state.shade/100)+')');
   g.addColorStop(1,'rgba(8,14,28,0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(px,py,pw,ph,r);ctx.fill();
@@ -151,23 +164,30 @@ async function draw(canvas){
  // decorative line + diamond
  ctx.fillStyle=state.color;ctx.globalAlpha=.9;
  const dy=cy-blockH/2-fs*0.85;
- ctx.fillRect(W/2-fs*1.6,dy-2,fs*1.25,4);ctx.fillRect(W/2+fs*0.35,dy-2,fs*1.25,4);
- ctx.save();ctx.translate(W/2,dy);ctx.rotate(Math.PI/4);ctx.fillRect(-fs*0.13,-fs*0.13,fs*0.26,fs*0.26);ctx.restore();
+ ctx.fillRect(cx-fs*1.6,dy-2,fs*1.25,4);ctx.fillRect(cx+fs*0.35,dy-2,fs*1.25,4);
+ ctx.save();ctx.translate(cx,dy);ctx.rotate(Math.PI/4);ctx.fillRect(-fs*0.13,-fs*0.13,fs*0.26,fs*0.26);ctx.restore();
  ctx.globalAlpha=1;
  ctx.fillStyle=state.color;
  ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=fs*0.16;ctx.shadowOffsetY=fs*0.045;
  setFont(fs);
  let y=cy-blockH/2+lh/2;
- for(const ln of lines){ctx.fillText(ln,W/2,y);y+=lh;}
+ for(const ln of lines){ctx.fillText(ln,cx,y);y+=lh;}
  if(ref){
   ctx.font='600 '+refFs+'px "Segoe UI",Tahoma,Arial,sans-serif';
-  ctx.globalAlpha=.95;ctx.fillText(ref,W/2,y+refFs*0.55);ctx.globalAlpha=1;
+  ctx.globalAlpha=.95;ctx.fillText(ref,cx,y+refFs*0.55);ctx.globalAlpha=1;
  }
  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ // إطار خفيف حول النص في المعاينة فقط ليدل على قابلية السحب، ولا يظهر في التصدير
+ if(isPreview){
+  ctx.save();ctx.strokeStyle='rgba(242,207,139,.45)';ctx.lineWidth=Math.max(2,base*0.003);
+  ctx.setLineDash([base*0.016,base*0.012]);
+  ctx.beginPath();ctx.roundRect(cx-halfW-fs*0.45,cy-halfH,(halfW+fs*0.45)*2,halfH*2,fs*0.5);ctx.stroke();
+  ctx.restore();
+ }
  $('sizeNote').textContent='حجم الصورة عند التنزيل: '+W+' × '+H;
 }
 let drawQueued=false;
-function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(async()=>{drawQueued=false;await draw($('preview'));});}
+function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(async()=>{drawQueued=false;await draw($('preview'),true);});}
 
 // backgrounds grid
 const grid=$('bgGrid');
@@ -193,11 +213,74 @@ function pickVerse(i,scroll){
 }
 $('verseText').addEventListener('input',redraw);
 $('verseRef').addEventListener('input',redraw);
-function chipRow(id,key,attr){$(id).addEventListener('click',e=>{
+function chipRow(id,key,attr,onPick){$(id).addEventListener('click',e=>{
  const b=e.target.closest('[data-'+attr+']');if(!b)return;
  state[key]=b.dataset[attr];
- $(id).querySelectorAll('.chip,.swatch').forEach(c=>c.classList.remove('sel'));b.classList.add('sel');redraw();});}
-chipRow('ratioRow','ratio','ratio');chipRow('posRow','pos','pos');chipRow('colorRow','color','color');
+ $(id).querySelectorAll('.chip,.swatch').forEach(c=>c.classList.remove('sel'));b.classList.add('sel');
+ if(onPick)onPick(b.dataset[attr]);
+ redraw();});}
+chipRow('ratioRow','ratio','ratio');
+chipRow('posRow','pos','pos',p=>{state.cx=0.5;state.cy=p==='top'?0.18:p==='bottom'?0.82:0.5;});
+chipRow('colorRow','color','color');
+$('centerBtn').onclick=()=>{
+ state.cx=0.5;state.cy=0.5;state.pos='center';
+ $('posRow').querySelectorAll('.chip').forEach(c=>c.classList.toggle('sel',c.dataset.pos==='center'));
+ redraw();
+};
+
+// ===== سحب الآية داخل المعاينة =====
+const preview=$('preview');
+let drag=null;
+function canvasPoint(clientX,clientY){
+ const r=preview.getBoundingClientRect();
+ return {x:(clientX-r.left)/r.width*preview.width,y:(clientY-r.top)/r.height*preview.height};
+}
+function hitText(p){
+ return lastLayout&&Math.abs(p.x-lastLayout.cx)<=lastLayout.halfW&&Math.abs(p.y-lastLayout.cy)<=lastLayout.halfH;
+}
+function startDrag(clientX,clientY){
+ const p=canvasPoint(clientX,clientY);
+ if(!hitText(p))return false;
+ drag={dx:p.x-lastLayout.cx,dy:p.y-lastLayout.cy};
+ preview.classList.add('dragging');
+ return true;
+}
+function moveDrag(clientX,clientY){
+ if(!drag||!lastLayout)return;
+ const p=canvasPoint(clientX,clientY);
+ const margin=Math.min(lastLayout.W,lastLayout.H)*0.035;
+ const cx=clamp(p.x-drag.dx,margin+lastLayout.halfW,lastLayout.W-margin-lastLayout.halfW);
+ const cy=clamp(p.y-drag.dy,margin+lastLayout.halfH,lastLayout.H-margin-lastLayout.halfH);
+ state.cx=cx/lastLayout.W;state.cy=cy/lastLayout.H;
+ // موضع حر: لم يعد مطابقاً لأي زر جاهز
+ $('posRow').querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
+ redraw();
+}
+function endDrag(){drag=null;preview.classList.remove('dragging');}
+// اللمس: لا نمنع تمرير الصفحة إلا إذا بدأ اللمس على النص نفسه
+preview.addEventListener('touchstart',e=>{
+ const t=e.touches[0];
+ if(startDrag(t.clientX,t.clientY))e.preventDefault();
+},{passive:false});
+preview.addEventListener('touchmove',e=>{
+ if(!drag)return;
+ e.preventDefault();
+ const t=e.touches[0];moveDrag(t.clientX,t.clientY);
+},{passive:false});
+preview.addEventListener('touchend',endDrag);
+preview.addEventListener('touchcancel',endDrag);
+// الماوس والقلم
+preview.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch')return;
+ if(startDrag(e.clientX,e.clientY)){preview.setPointerCapture(e.pointerId);e.preventDefault();}
+});
+preview.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch')return;
+ if(drag)moveDrag(e.clientX,e.clientY);
+ else preview.style.cursor=hitText(canvasPoint(e.clientX,e.clientY))?'grab':'default';
+});
+preview.addEventListener('pointerup',endDrag);
+preview.addEventListener('pointercancel',endDrag);
 $('fontRange').addEventListener('input',e=>{state.font=+e.target.value;redraw();});
 $('shadeRange').addEventListener('input',e=>{state.shade=+e.target.value;redraw();});
 $('shuffleBtn').onclick=()=>{
