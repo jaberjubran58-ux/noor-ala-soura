@@ -127,6 +127,30 @@ function wrapText(ctx,text,maxW){
   if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
  if(line)lines.push(line);return lines;}
 
+// علامة مائية دائمة B.C.H في الزاوية السفلية اليسرى، ثابتة لا تتحرك مع الآية
+function drawWatermark(ctx,W,H){
+ const base=Math.min(W,H);
+ const fs=Math.round(base*0.034);
+ const margin=base*0.045;
+ ctx.save();
+ ctx.direction='ltr';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ ctx.font='600 '+fs+'px Georgia,"Times New Roman",serif';
+ try{ctx.letterSpacing=Math.round(fs*0.14)+'px';}catch(e){}
+ const label='B.C.H';
+ const tw=ctx.measureText(label).width;
+ const x=margin,y=H-margin;
+ // خط ذهبي رفيع فوق العلامة
+ ctx.globalAlpha=.55;ctx.fillStyle='#f2cf8b';
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=fs*0.18;ctx.shadowOffsetY=fs*0.04;
+ ctx.fillRect(x,y-fs*1.28,tw,Math.max(2,base*0.0022));
+ // نص العلامة: أبيض شفاف جزئياً مع ظل خفيف وحدّ داكن رقيق ليبقى مقروءاً على الفاتح والداكن
+ ctx.globalAlpha=.78;ctx.fillStyle='#ffffff';
+ ctx.strokeStyle='rgba(8,14,28,.35)';ctx.lineWidth=Math.max(1,fs*0.045);
+ ctx.strokeText(label,x,y);
+ ctx.fillText(label,x,y);
+ ctx.restore();
+}
+
 async function draw(canvas,isPreview){
  const [W,H]=SIZES[state.ratio];canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');const img=await loadBg(state.bg);
@@ -135,7 +159,8 @@ async function draw(canvas,isPreview){
  const dw=img.width*scale,dh=img.height*scale;
  ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
  const text=$('verseText').value.trim(),ref=$('verseRef').value.trim();
- if(!text){if(isPreview)lastLayout=null;return;}
+ if(!text){if(isPreview)lastLayout=null;drawWatermark(ctx,W,H);
+  $('sizeNote').textContent='حجم الصورة عند التنزيل: '+W+' × '+H;return;}
  const base=Math.min(W,H);
  let fs=base*0.072*(state.font/100);
  ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -184,6 +209,8 @@ async function draw(canvas,isPreview){
   ctx.beginPath();ctx.roundRect(cx-halfW-fs*0.45,cy-halfH,(halfW+fs*0.45)*2,halfH*2,fs*0.5);ctx.stroke();
   ctx.restore();
  }
+ // العلامة المائية دائماً في المعاينة والتصدير والمشاركة، فوق كل شيء وثابتة في زاويتها
+ drawWatermark(ctx,W,H);
  $('sizeNote').textContent='حجم الصورة عند التنزيل: '+W+' × '+H;
 }
 let drawQueued=false;
