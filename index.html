@@ -50,12 +50,17 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 .customColor input[type=color]::-moz-color-swatch{border:none;border-radius:50%}
 .colorValue{direction:ltr;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;opacity:.9}
 .note{font-size:13px;opacity:.75;text-align:center;margin-top:8px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.filters .chip{flex:0 0 auto;white-space:nowrap}
+#bgSearch{margin-bottom:10px}
+#bgGrid{max-height:430px;overflow-y:auto;padding-left:4px}
+#bgCount{font-size:13px;opacity:.8;margin:0 2px 8px}
 </style>
 </head>
 <body>
 <header>
 <h1>✦ نور على صورة ✦</h1>
-<div class="sub">اختر آية وخلفية طبيعية، ودع الصورة تحمل الكلمة</div>
+<div class="sub">اختر آية وخلفية تناسب المناسبة، ودع الصورة تحمل الكلمة</div>
 </header>
 <main>
 <section class="card" id="previewWrap">
@@ -72,6 +77,9 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 
 <section class="card">
 <h2>١ — الخلفية</h2>
+<div class="filters" id="bgFilters" aria-label="مواضيع الخلفيات"></div>
+<input type="text" id="bgSearch" placeholder="ابحث عن خلفية… مثال: ميلاد، بحر، ورد">
+<div id="bgCount"></div>
 <div class="grid" id="bgGrid"></div>
 </section>
 
@@ -124,14 +132,11 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 <label for="shadeRange">تعتيم خلف النص</label>
 <input type="range" id="shadeRange" min="0" max="80" value="38">
 </section>
-<div class="note">الآيات الجاهزة من ترجمة فاندايك العربية — خلفيات طبيعية فوتوغرافية مختارة بعناية</div>
+<div class="note">الآيات الجاهزة من ترجمة فاندايك العربية — خلفيات فوتوغرافية مختارة بعناية لكل مناسبة وموضوع</div>
 </main>
 <script>
-const BACKGROUNDS=[
- {id:'mountains',name:'جبال'},{id:'sea',name:'بحر'},{id:'sunset',name:'غروب'},
- {id:'waterfall',name:'شلال'},{id:'forest',name:'غابة'},{id:'desert',name:'صحراء'},
- {id:'night',name:'سماء ونجوم'},{id:'fields',name:'حقول'},{id:'river',name:'نهر'},
- {id:'snow',name:'ثلج'},{id:'valley',name:'وادي'},{id:'sunrise',name:'شروق'}];
+const THEMES=[{"id": "nature", "name": "طبيعة"}, {"id": "christmas", "name": "الميلاد"}, {"id": "newyear", "name": "رأس السنة"}, {"id": "easter", "name": "الفصح"}, {"id": "joy", "name": "الفرح"}, {"id": "sorrow", "name": "الحزن والتعزية"}, {"id": "success", "name": "النجاح"}, {"id": "health", "name": "الصحة والشفاء"}, {"id": "congrats", "name": "التهنئة"}, {"id": "prayer", "name": "الصلاة والعبادة"}, {"id": "pain", "name": "الألم والرجاء"}, {"id": "wedding", "name": "الزواج"}, {"id": "baby", "name": "الولادة والأطفال"}, {"id": "thanks", "name": "الشكر"}, {"id": "peace", "name": "السلام"}, {"id": "light", "name": "النور"}, {"id": "water", "name": "الماء"}, {"id": "sky", "name": "السماء"}, {"id": "church", "name": "الكنيسة"}];
+const BACKGROUNDS=[{"id": "mountains", "name": "جبال", "theme": "nature"}, {"id": "forest", "name": "غابة", "theme": "nature"}, {"id": "desert", "name": "صحراء", "theme": "nature"}, {"id": "fields", "name": "حقول", "theme": "nature"}, {"id": "snow", "name": "ثلج", "theme": "nature"}, {"id": "valley", "name": "وادي", "theme": "nature"}, {"id": "nature-1", "name": "خريف ذهبي", "theme": "nature"}, {"id": "nature-2", "name": "أزهار الربيع", "theme": "nature"}, {"id": "nature-3", "name": "بستان زيتون", "theme": "nature"}, {"id": "nature-4", "name": "بحيرة الجبال", "theme": "nature"}, {"id": "nature-5", "name": "كثبان الفجر", "theme": "nature"}, {"id": "nature-6", "name": "غابة ضباب", "theme": "nature"}, {"id": "nature-7", "name": "مرج أخضر", "theme": "nature"}, {"id": "nature-8", "name": "شاطئ هادئ", "theme": "nature"}, {"id": "christmas-1", "name": "نجمة بيت لحم", "theme": "christmas"}, {"id": "christmas-2", "name": "المذود", "theme": "christmas"}, {"id": "christmas-3", "name": "شجرة الميلاد", "theme": "christmas"}, {"id": "christmas-4", "name": "شموع وإكليل", "theme": "christmas"}, {"id": "newyear-1", "name": "ألعاب نارية", "theme": "newyear"}, {"id": "newyear-2", "name": "أضواء ذهبية", "theme": "newyear"}, {"id": "newyear-3", "name": "منتصف الليل", "theme": "newyear"}, {"id": "newyear-4", "name": "احتفال فوق الماء", "theme": "newyear"}, {"id": "easter-1", "name": "القبر الفارغ", "theme": "easter"}, {"id": "easter-2", "name": "صليب الفجر", "theme": "easter"}, {"id": "easter-3", "name": "زنبقة بيضاء", "theme": "easter"}, {"id": "easter-4", "name": "بيض الفصح", "theme": "easter"}, {"id": "joy-1", "name": "بالونات الفرح", "theme": "joy"}, {"id": "joy-2", "name": "عبّاد الشمس", "theme": "joy"}, {"id": "joy-3", "name": "توليب ملوّن", "theme": "joy"}, {"id": "joy-4", "name": "قفزة الفرح", "theme": "joy"}, {"id": "sorrow-1", "name": "مطر على النافذة", "theme": "sorrow"}, {"id": "sorrow-2", "name": "شمعة في الظلمة", "theme": "sorrow"}, {"id": "sorrow-3", "name": "طريق ضبابي", "theme": "sorrow"}, {"id": "sorrow-4", "name": "يد مواسية", "theme": "sorrow"}, {"id": "success-1", "name": "قمة الجبل", "theme": "success"}, {"id": "success-2", "name": "درج نحو النور", "theme": "success"}, {"id": "success-3", "name": "يوم التخرج", "theme": "success"}, {"id": "success-4", "name": "شروق المدينة", "theme": "success"}, {"id": "health-1", "name": "ندى على ورقة", "theme": "health"}, {"id": "health-2", "name": "فواكه طازجة", "theme": "health"}, {"id": "health-3", "name": "نبتة جديدة", "theme": "health"}, {"id": "health-4", "name": "تنفس الفجر", "theme": "health"}, {"id": "congrats-1", "name": "باقة ورد", "theme": "congrats"}, {"id": "congrats-2", "name": "هدية ذهبية", "theme": "congrats"}, {"id": "congrats-3", "name": "كونفيتي", "theme": "congrats"}, {"id": "congrats-4", "name": "كعكة احتفال", "theme": "congrats"}, {"id": "prayer-1", "name": "أيدٍ مصلية", "theme": "prayer"}, {"id": "prayer-2", "name": "شموع صلاة", "theme": "prayer"}, {"id": "prayer-3", "name": "كتاب وشمعة", "theme": "prayer"}, {"id": "prayer-4", "name": "ركوع وعبادة", "theme": "prayer"}, {"id": "pain-1", "name": "نور عبر الغيوم", "theme": "pain"}, {"id": "pain-2", "name": "نبتة في الصخر", "theme": "pain"}, {"id": "pain-3", "name": "يد نحو السماء", "theme": "pain"}, {"id": "pain-4", "name": "فجر بعد عاصفة", "theme": "pain"}, {"id": "wedding-1", "name": "خاتما الزواج", "theme": "wedding"}, {"id": "wedding-2", "name": "باقة العروس", "theme": "wedding"}, {"id": "wedding-3", "name": "يدا العروسين", "theme": "wedding"}, {"id": "wedding-4", "name": "قوس الورد", "theme": "wedding"}, {"id": "baby-1", "name": "قدما مولود", "theme": "baby"}, {"id": "baby-2", "name": "حذاء صغير", "theme": "baby"}, {"id": "baby-3", "name": "غرفة المولود", "theme": "baby"}, {"id": "baby-4", "name": "بالونات باستيل", "theme": "baby"}, {"id": "thanks-1", "name": "يدان مفتوحتان", "theme": "thanks"}, {"id": "thanks-2", "name": "سنابل ذهبية", "theme": "thanks"}, {"id": "thanks-3", "name": "مائدة الشكر", "theme": "thanks"}, {"id": "thanks-4", "name": "حقل الحصاد", "theme": "thanks"}, {"id": "peace-1", "name": "حمامة السلام", "theme": "peace"}, {"id": "peace-2", "name": "بحيرة هادئة", "theme": "peace"}, {"id": "peace-3", "name": "غصن زيتون", "theme": "peace"}, {"id": "peace-4", "name": "زنبقة ماء", "theme": "peace"}, {"id": "sunset", "name": "غروب", "theme": "light"}, {"id": "sunrise", "name": "شروق", "theme": "light"}, {"id": "light-1", "name": "أشعة الغابة", "theme": "light"}, {"id": "light-2", "name": "فانوس الليل", "theme": "light"}, {"id": "light-3", "name": "شمعة دافئة", "theme": "light"}, {"id": "light-4", "name": "نور النافذة", "theme": "light"}, {"id": "sea", "name": "بحر", "theme": "water"}, {"id": "waterfall", "name": "شلال", "theme": "water"}, {"id": "river", "name": "نهر", "theme": "water"}, {"id": "water-1", "name": "قطرات ماء", "theme": "water"}, {"id": "water-2", "name": "موجة فيروزية", "theme": "water"}, {"id": "water-3", "name": "نهر صافٍ", "theme": "water"}, {"id": "water-4", "name": "دوائر المطر", "theme": "water"}, {"id": "night", "name": "سماء ونجوم", "theme": "sky"}, {"id": "sky-1", "name": "غيوم وردية", "theme": "sky"}, {"id": "sky-2", "name": "درب التبانة", "theme": "sky"}, {"id": "sky-3", "name": "سماء زرقاء", "theme": "sky"}, {"id": "sky-4", "name": "قوس قزح", "theme": "sky"}, {"id": "church-1", "name": "زجاج ملوّن", "theme": "church"}, {"id": "church-2", "name": "برج الجرس", "theme": "church"}, {"id": "church-3", "name": "مقاعد وضوء", "theme": "church"}, {"id": "church-4", "name": "واجهة حجرية", "theme": "church"}];
 const VERSES=[{"text": "ٱلرَّبُّ رَاعِيَّ فَلَا يُعْوِزُنِي شَيْءٌ.", "ref": "مزمور 23: 1"}, {"text": "أَيْضًا إِذَا سِرْتُ فِي وَادِي ظِلِّ ٱلْمَوْتِ لَا أَخَافُ شَرًّا، لِأَنَّكَ أَنْتَ مَعِي. عَصَاكَ وَعُكَّازُكَ هُمَا يُعَزِّيَانِنِي.", "ref": "مزمور 23: 4"}, {"text": "اَلرَّبُّ نُورِي وَخَلَاصِي، مِمَّنْ أَخَافُ؟ ٱلرَّبُّ حِصْنُ حَيَاتِي، مِمَّنْ أَرْتَعِبُ؟", "ref": "مزمور 27: 1"}, {"text": "قَرِيبٌ هُوَ ٱلرَّبُّ مِنَ ٱلْمُنْكَسِرِي ٱلْقُلُوبِ، وَيُخَلِّصُ ٱلْمُنْسَحِقِي ٱلرُّوحِ.", "ref": "مزمور 34: 18"}, {"text": "سَلِّمْ لِلرَّبِّ طَرِيقَكَ وَٱتَّكِلْ عَلَيْهِ وَهُوَ يُجْرِي،", "ref": "مزمور 37: 5"}, {"text": "ٱللهُ لَنَا مَلْجَأٌ وَقُوَّةٌ. عَوْنًا فِي ٱلضِّيْقَاتِ وُجِدَ شَدِيدًا.", "ref": "مزمور 46: 1"}, {"text": "أَلْقِ عَلَى ٱلرَّبِّ هَمَّكَ فَهُوَ يَعُولُكَ. لَا يَدَعُ ٱلصِّدِّيقَ يَتَزَعْزَعُ إِلَى ٱلْأَبَدِ.", "ref": "مزمور 55: 22"}, {"text": "أَقُولُ لِلرَّبِّ: «مَلْجَإِي وَحِصْنِي. إِلَهِي فَأَتَّكِلُ عَلَيْهِ».", "ref": "مزمور 91: 2"}, {"text": "هَذَا هُوَ ٱلْيَوْمُ ٱلَّذِي صَنَعُهُ ٱلرَّبُّ، نَبْتَهِجُ وَنَفْرَحُ فِيهِ.", "ref": "مزمور 118: 24"}, {"text": "ٱلرَّبُّ يَحْفَظُ خُرُوجَكَ وَدُخُولَكَ مِنَ ٱلْآنَ وَإِلَى ٱلدَّهْرِ.", "ref": "مزمور 121: 8"}, {"text": "أَحْمَدُكَ مِنْ أَجْلِ أَنِّي قَدِ ٱمْتَزْتُ عَجَبًا. عَجِيبَةٌ هِيَ أَعْمَالُكَ، وَنَفْسِي تَعْرِفُ ذَلِكَ يَقِينًا.", "ref": "مزمور 139: 14"}, {"text": "اَلسَّمَاوَاتُ تُحَدِّثُ بِمَجْدِ ٱللهِ، وَٱلْفَلَكُ يُخْبِرُ بِعَمَلِ يَدَيْهِ.", "ref": "مزمور 19: 1"}, {"text": "وَأَمَّا مُنْتَظِرُو ٱلرَّبِّ فَيُجَدِّدُونَ قُوَّةً. يَرْفَعُونَ أَجْنِحَةً كَٱلنُّسُورِ. يَرْكُضُونَ وَلَا يَتْعَبُونَ. يَمْشُونَ وَلَا يُعْيُونَ.", "ref": "إشعياء 40: 31"}, {"text": "لَا تَخَفْ لِأَنِّي مَعَكَ. لَا تَتَلَفَّتْ لِأَنِّي إِلَهُكَ. قَدْ أَيَّدْتُكَ وَأَعَنْتُكَ وَعَضَدْتُكَ بِيَمِينِ بِرِّي.", "ref": "إشعياء 41: 10"}, {"text": "إِذَا ٱجْتَزْتَ فِي ٱلْمِيَاهِ فَأَنَا مَعَكَ، وَفِي ٱلْأَنْهَارِ فَلَا تَغْمُرُكَ. إِذَا مَشَيْتَ فِي ٱلنَّارِ فَلَا تُلْذَعُ، وَٱللَّهِيبُ لَا يُحْرِقُكَ.", "ref": "إشعياء 43: 2"}, {"text": "لِأَنِّي عَرَفْتُ ٱلْأَفْكَارَ ٱلَّتِي أَنَا مُفْتَكِرٌ بِهَا عَنْكُمْ، يَقُولُ ٱلرَّبُّ، أَفْكَارَ سَلَامٍ لَا شَرٍّ، لِأُعْطِيَكُمْ آخِرَةً وَرَجَاءً.", "ref": "إرميا 29: 11"}, {"text": "إِنَّهُ مِنْ إِحْسَانَاتِ ٱلرَّبِّ أَنَّنَا لَمْ نَفْنَ، لِأَنَّ مَرَاحِمَهُ لَا تَزُولُ. هِيَ جَدِيدَةٌ فِي كُلِّ صَبَاحٍ. كَثِيرَةٌ أَمَانَتُكَ.", "ref": "مراثي إرميا 3: 22-23"}, {"text": "ٱلرَّبُّ إِلَهُكِ فِي وَسَطِكِ جَبَّارٌ. يُخَلِّصُ. يَبْتَهِجُ بِكِ فَرَحًا. يَسْكُتُ فِي مَحَبَّتِهِ. يَبْتَهِجُ بِكِ بِتَرَنُّمٍ».", "ref": "صفنيا 3: 17"}, {"text": "وَٱلرَّبُّ سَائِرٌ أَمَامَكَ. هُوَ يَكُونُ مَعَكَ. لَا يُهْمِلُكَ وَلَا يَتْرُكُكَ. لَا تَخَفْ وَلَا تَرْتَعِبْ».", "ref": "تثنية 31: 8"}, {"text": "أَمَا أَمَرْتُكَ؟ تَشَدَّدْ وَتَشَجَّعْ! لَا تَرْهَبْ وَلَا تَرْتَعِبْ لِأَنَّ ٱلرَّبَّ إِلَهَكَ مَعَكَ حَيْثُمَا تَذْهَبُ».", "ref": "يشوع 1: 9"}, {"text": "تَوَكَّلْ عَلَى ٱلرَّبِّ بِكُلِّ قَلْبِكَ، وَعَلَى فَهْمِكَ لَا تَعْتَمِدْ.", "ref": "أمثال 3: 5"}, {"text": "أَلْقِ عَلَى ٱلرَّبِّ أَعْمَالَكَ فَتُثَبَّتَ أَفْكَارُكَ.", "ref": "أمثال 16: 3"}, {"text": "اِسْمُ ٱلرَّبِّ بُرْجٌ حَصِينٌ، يَرْكُضُ إِلَيْهِ ٱلصِّدِّيقُ وَيَتَمَنَّعُ.", "ref": "أمثال 18: 10"}, {"text": "ٱلرَّبُّ يُقَاتِلُ عَنْكُمْ وَأَنْتُمْ تَصْمُتُونَ».", "ref": "خروج 14: 14"}, {"text": "فَقَالَ لَهُمُ: «ٱذْهَبُوا كُلُوا ٱلسَّمِينَ، وَٱشْرَبُوا ٱلْحُلْوَ، وَٱبْعَثُوا أَنْصِبَةً لِمَنْ لَمْ يُعَدَّ لَهُ، لِأَنَّ ٱلْيَوْمَ إِنَّمَا هُوَ مُقَدَّسٌ لِسَيِّدِنَا. وَلَا تَحْزَنُوا، لِأَنَّ فَرَحَ ٱلرَّبِّ هُوَ قُوَّتُكُمْ».", "ref": "نحميا 8: 10"}, {"text": "وَهَا أَنَا مَعَكَ، وَأَحْفَظُكَ حَيْثُمَا تَذْهَبُ، وَأَرُدُّكَ إِلَى هَذِهِ ٱلْأَرْضِ، لِأَنِّي لَا أَتْرُكُكَ حَتَّى أَفْعَلَ مَا كَلَّمْتُكَ بِهِ».", "ref": "تكوين 28: 15"}, {"text": "تَعَالَوْا إِلَيَّ يا جَمِيعَ ٱلْمُتْعَبِينَ وَٱلثَّقِيلِي ٱلْأَحْمَالِ، وَأَنَا أُرِيحُكُمْ.", "ref": "متى 11: 28"}, {"text": "وَعَلِّمُوهُمْ أَنْ يَحْفَظُوا جَمِيعَ مَا أَوْصَيْتُكُمْ بِهِ. وَهَا أَنَا مَعَكُمْ كُلَّ ٱلْأَيَّامِ إِلَى ٱنْقِضَاءِ ٱلدَّهْرِ». آمِينَ.", "ref": "متى 28: 20"}, {"text": "فَلْيُضِئْ نُورُكُمْ هَكَذَا قُدَّامَ ٱلنَّاسِ، لِكَيْ يَرَوْا أَعْمَالَكُمُ ٱلْحَسَنَةَ، وَيُمَجِّدُوا أَبَاكُمُ ٱلَّذِي فِي ٱلسَّمَاوَاتِ.", "ref": "متى 5: 16"}, {"text": "لِأَنَّهُ هَكَذَا أَحَبَّ ٱللهُ ٱلْعَالَمَ حَتَّى بَذَلَ ٱبْنَهُ ٱلْوَحِيدَ، لِكَيْ لَا يَهْلِكَ كُلُّ مَنْ يُؤْمِنُ بِهِ، بَلْ تَكُونُ لَهُ ٱلْحَيَاةُ ٱلْأَبَدِيَّةُ.", "ref": "يوحنا 3: 16"}, {"text": "«سَلَامًا أَتْرُكُ لَكُمْ. سَلَامِي أُعْطِيكُمْ. لَيْسَ كَمَا يُعْطِي ٱلْعَالَمُ أُعْطِيكُمْ أَنَا. لَا تَضْطَرِبْ قُلُوبُكُمْ وَلَا تَرْهَبْ.", "ref": "يوحنا 14: 27"}, {"text": "قَدْ كَلَّمْتُكُمْ بِهَذَا لِيَكُونَ لَكُمْ فِيَّ سَلَامٌ. فِي ٱلْعَالَمِ سَيَكُونُ لَكُمْ ضِيقٌ، وَلَكِنْ ثِقُوا: أَنَا قَدْ غَلَبْتُ ٱلْعَالَمَ».", "ref": "يوحنا 16: 33"}, {"text": "ثُمَّ كَلَّمَهُمْ يَسُوعُ أَيْضًا قَائِلًا: «أَنَا هُوَ نُورُ ٱلْعَالَمِ. مَنْ يَتْبَعْنِي فَلَا يَمْشِي فِي ٱلظُّلْمَةِ بَلْ يَكُونُ لَهُ نُورُ ٱلْحَيَاةِ».", "ref": "يوحنا 8: 12"}, {"text": "وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ ٱلْأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ ٱللهَ، ٱلَّذِينَ هُمْ مَدْعُوُّونَ حَسَبَ قَصْدِهِ.", "ref": "رومية 8: 28"}, {"text": "وَلْيَمْلَأْكُمْ إِلَهُ ٱلرَّجَاءِ كُلَّ سُرُورٍ وَسَلَامٍ فِي ٱلْإِيمَانِ، لِتَزْدَادُوا فِي ٱلرَّجَاءِ بِقُوَّةِ ٱلرُّوحِ ٱلْقُدُسِ.", "ref": "رومية 15: 13"}, {"text": "أَسْتَطِيعُ كُلَّ شَيْءٍ فِي ٱلْمَسِيحِ ٱلَّذِي يُقَوِّينِي.", "ref": "فيلبي 4: 13"}, {"text": "فَيَمْلَأُ إِلَهِي كُلَّ ٱحْتِيَاجِكُمْ بِحَسَبِ غِنَاهُ فِي ٱلْمَجْدِ فِي ٱلْمَسِيحِ يَسُوعَ.", "ref": "فيلبي 4: 19"}, {"text": "فَلَا نَفْشَلْ فِي عَمَلِ ٱلْخَيْرِ لِأَنَّنَا سَنَحْصُدُ فِي وَقْتِهِ إِنْ كُنَّا لَا نَكِلُّ.", "ref": "غلاطية 6: 9"}, {"text": "لِتَكُنْ سِيرَتُكُمْ خَالِيَةً مِنْ مَحَبَّةِ ٱلْمَالِ. كُونُوا مُكْتَفِينَ بِمَا عِنْدَكُمْ، لِأَنَّهُ قَالَ: «لَا أُهْمِلُكَ وَلَا أَتْرُكُكَ»،", "ref": "عبرانيين 13: 5"}, {"text": "مُلْقِينَ كُلَّ هَمِّكُمْ عَلَيْهِ، لِأَنَّهُ هُوَ يَعْتَنِي بِكُمْ.", "ref": "1 بطرس 5: 7"}, {"text": "وَٱلْقَادِرُ أَنْ يَفْعَلَ فَوْقَ كُلِّ شَيْءٍ، أَكْثَرَ جِدًّا مِمَّا نَطْلُبُ أَوْ نَفْتَكِرُ، بِحَسَبِ ٱلْقُوَّةِ ٱلَّتِي تَعْمَلُ فِينَا،", "ref": "أفسس 3: 20"}];
 const SIZES={square:[1080,1080],story:[1080,1920],wide:[1920,1080]};
 const state={bg:'sunrise',ratio:'square',pos:'center',color:'#ffffff',font:100,shade:38,verseIdx:0,cx:0.5,cy:0.5};
@@ -157,7 +162,7 @@ function textContrast(hex){
 const $=id=>document.getElementById(id);
 const imgCache={};
 function loadBg(id){return new Promise(res=>{if(imgCache[id])return res(imgCache[id]);
- const im=new Image();im.onload=()=>{imgCache[id]=im;res(im)};im.src='bg/'+id+'.jpg?v=20261223';});}
+ const im=new Image();im.onload=()=>{imgCache[id]=im;res(im)};im.src='bg/'+id+'.jpg?v=20261223c';});}
 
 function wrapText(ctx,text,maxW){
  const words=text.trim().split(/\s+/);const lines=[];let line='';
@@ -259,14 +264,41 @@ async function draw(canvas,isPreview){
 let drawQueued=false;
 function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(async()=>{drawQueued=false;await draw($('preview'),true);});}
 
-// backgrounds grid
+// backgrounds: theme filters + search + lazy thumbnails
 const grid=$('bgGrid');
-BACKGROUNDS.forEach(b=>{
- const btn=document.createElement('button');btn.className='thumb'+(b.id===state.bg?' sel':'');
- btn.innerHTML='<img src="bg/'+b.id+'.jpg?v=20261223" alt="'+b.name+'"><span>'+b.name+'</span>';
- btn.onclick=()=>{state.bg=b.id;document.querySelectorAll('.thumb').forEach(t=>t.classList.remove('sel'));btn.classList.add('sel');redraw();};
- grid.appendChild(btn);
+let bgTheme='all',bgQuery='';
+const themeName=id=>(THEMES.find(t=>t.id===id)||{}).name||'';
+function visibleBgs(){
+ return BACKGROUNDS.filter(b=>(bgTheme==='all'||b.theme===bgTheme)&&
+  (!bgQuery||(b.name+' '+themeName(b.theme)).includes(bgQuery)));
+}
+function renderBgGrid(){
+ const list=visibleBgs();
+ grid.innerHTML='';
+ list.forEach(b=>{
+  const btn=document.createElement('button');
+  btn.className='thumb'+(b.id===state.bg?' sel':'');
+  btn.dataset.bg=b.id;
+  btn.innerHTML='<img loading="lazy" decoding="async" src="bg/thumbs/'+b.id+'.jpg?v=20261223c" alt="'+b.name+'"><span>'+b.name+'</span>';
+  btn.onclick=()=>{state.bg=b.id;
+   grid.querySelectorAll('.thumb').forEach(t=>t.classList.toggle('sel',t.dataset.bg===b.id));
+   redraw();};
+  grid.appendChild(btn);
+ });
+ $('bgCount').textContent=list.length?('عدد الخلفيات المعروضة: '+list.length+' من '+BACKGROUNDS.length):'لا توجد خلفية مطابقة، جرّب كلمة أخرى';
+}
+const filtersEl=$('bgFilters');
+[{id:'all',name:'الكل'},...THEMES].forEach(t=>{
+ const c=document.createElement('button');
+ c.className='chip'+(t.id==='all'?' sel':'');
+ c.textContent=t.name;c.dataset.theme=t.id;
+ c.onclick=()=>{bgTheme=t.id;
+  filtersEl.querySelectorAll('.chip').forEach(x=>x.classList.toggle('sel',x.dataset.theme===t.id));
+  renderBgGrid();};
+ filtersEl.appendChild(c);
 });
+$('bgSearch').addEventListener('input',e=>{bgQuery=e.target.value.trim();renderBgGrid();});
+renderBgGrid();
 // verses list
 const vlist=$('verseList');
 VERSES.forEach((v,i)=>{
@@ -368,9 +400,10 @@ $('fontRange').addEventListener('input',e=>{state.font=+e.target.value;redraw();
 $('shadeRange').addEventListener('input',e=>{state.shade=+e.target.value;redraw();});
 $('shuffleBtn').onclick=()=>{
  const i=Math.floor(Math.random()*VERSES.length);
- const b=BACKGROUNDS[Math.floor(Math.random()*BACKGROUNDS.length)];
+ const pool=visibleBgs().length?visibleBgs():BACKGROUNDS;
+ const b=pool[Math.floor(Math.random()*pool.length)];
  state.bg=b.id;
- document.querySelectorAll('.thumb').forEach((t,j)=>t.classList.toggle('sel',BACKGROUNDS[j].id===b.id));
+ grid.querySelectorAll('.thumb').forEach(t=>t.classList.toggle('sel',t.dataset.bg===b.id));
  pickVerse(i,false);
 };
 async function exportBlob(){
