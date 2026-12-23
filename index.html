@@ -39,8 +39,16 @@ label{display:block;margin:12px 0 6px;font-weight:700;color:#f2cf8b}
 .chip{background:rgba(255,255,255,.1);color:#f4ecd9;border:1px solid rgba(242,207,139,.35);padding:9px 16px;font-size:15px}
 .chip.sel{background:#f2cf8b;color:#2a1e05}
 input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
-.swatch{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.35);padding:0}
+.swatch{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.35);padding:0;flex:0 0 auto}
 .swatch.sel{border-color:#f2cf8b;box-shadow:0 0 0 3px rgba(242,207,139,.35)}
+.colorTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.customColor{display:inline-flex;align-items:center;gap:10px;margin:0;padding:8px 12px;border:1px solid rgba(242,207,139,.4);border-radius:999px;background:rgba(255,255,255,.08);color:#f4ecd9;cursor:pointer}
+.customColor.sel{border-color:#f2cf8b;box-shadow:0 0 0 3px rgba(242,207,139,.3)}
+.customColor input[type=color]{width:44px;height:44px;padding:0;border:2px solid rgba(255,255,255,.45);border-radius:50%;background:none;cursor:pointer}
+.customColor input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+.customColor input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+.customColor input[type=color]::-moz-color-swatch{border:none;border-radius:50%}
+.colorValue{direction:ltr;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;opacity:.9}
 .note{font-size:13px;opacity:.75;text-align:center;margin-top:8px}
 </style>
 </head>
@@ -91,11 +99,25 @@ input[type=range]{width:100%;accent-color:#f2cf8b;height:34px}
 <button class="chip sel" data-pos="center">وسط</button>
 <button class="chip" data-pos="bottom">أسفل</button>
 </div>
-<label>لون النص</label>
-<div class="row" id="colorRow">
-<button class="swatch sel" data-color="#ffffff" style="background:#ffffff" aria-label="أبيض"></button>
-<button class="swatch" data-color="#f6d488" style="background:#f6d488" aria-label="ذهبي"></button>
-<button class="swatch" data-color="#1c2433" style="background:#1c2433" aria-label="أسود"></button>
+<label>لون خط الآية</label>
+<div class="row" id="colorRow" aria-label="ألوان جاهزة لخط الآية">
+<button type="button" class="swatch sel" data-color="#ffffff" style="background:#ffffff" aria-label="أبيض" title="أبيض"></button>
+<button type="button" class="swatch" data-color="#f6d488" style="background:#f6d488" aria-label="ذهبي" title="ذهبي"></button>
+<button type="button" class="swatch" data-color="#151515" style="background:#151515" aria-label="أسود" title="أسود"></button>
+<button type="button" class="swatch" data-color="#17365d" style="background:#17365d" aria-label="كحلي" title="كحلي"></button>
+<button type="button" class="swatch" data-color="#8b1e2d" style="background:#8b1e2d" aria-label="أحمر داكن" title="أحمر داكن"></button>
+<button type="button" class="swatch" data-color="#0b7a5c" style="background:#0b7a5c" aria-label="أخضر زمردي" title="أخضر زمردي"></button>
+<button type="button" class="swatch" data-color="#bfe8ff" style="background:#bfe8ff" aria-label="سماوي فاتح" title="سماوي فاتح"></button>
+<button type="button" class="swatch" data-color="#ffd1dc" style="background:#ffd1dc" aria-label="وردي فاتح" title="وردي فاتح"></button>
+<button type="button" class="swatch" data-color="#6d28d9" style="background:#6d28d9" aria-label="بنفسجي" title="بنفسجي"></button>
+<button type="button" class="swatch" data-color="#e67e22" style="background:#e67e22" aria-label="برتقالي دافئ" title="برتقالي دافئ"></button>
+</div>
+<div class="colorTools">
+<label class="customColor" id="customColorWrap" for="customColor">
+<span>لون حر</span>
+<input type="color" id="customColor" value="#ffffff" aria-label="اختيار لون حر لخط الآية">
+<span class="colorValue" id="colorValue">#FFFFFF</span>
+</label>
 </div>
 <label for="fontRange">حجم الخط</label>
 <input type="range" id="fontRange" min="60" max="150" value="100">
@@ -116,6 +138,22 @@ const state={bg:'sunrise',ratio:'square',pos:'center',color:'#ffffff',font:100,s
 // آخر موضع مرسوم لكتلة النص في المعاينة (بإحداثيات الكانفس) لاختبار اللمس والسحب
 let lastLayout=null;
 const clamp=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.min(hi,Math.max(lo,v));
+// تباين تلقائي حول النص: حدّ وظل فاتحان للألوان الداكنة، وداكنان للألوان الفاتحة
+function colorLuminance(hex){
+ const n=parseInt(String(hex).replace('#',''),16);
+ const rgb=[(n>>16)&255,(n>>8)&255,n&255].map(v=>{
+  const s=v/255;return s<=0.03928?s/12.92:Math.pow((s+0.055)/1.055,2.4);
+ });
+ return 0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2];
+}
+function textContrast(hex){
+ const darkText=colorLuminance(hex)<0.32;
+ return darkText?{
+  outline:'rgba(255,250,238,.82)',shadow:'rgba(255,250,238,.62)',panel:'255,248,235'
+ }:{
+  outline:'rgba(5,10,22,.68)',shadow:'rgba(0,0,0,.62)',panel:'8,14,28'
+ };
+}
 const $=id=>document.getElementById(id);
 const imgCache={};
 function loadBg(id){return new Promise(res=>{if(imgCache[id])return res(imgCache[id]);
@@ -178,28 +216,33 @@ async function draw(canvas,isPreview){
  const cx=clamp(state.cx*W,margin+halfW,W-margin-halfW);
  const cy=clamp(state.cy*H,margin+halfH,H-margin-halfH);
  if(isPreview)lastLayout={cx,cy,halfW:halfW+fs*0.45,halfH,W,H};
- // soft shade panel (يتحرك مع النص)
+ const contrast=textContrast(state.color);
+ // لوحة تعتيم/تفتيح ناعمة تتحرك مع النص وتتكيّف مع لونه ليبقى مقروءاً
  if(state.shade>0){
   const pw=Math.min(W*0.94,textW+fs*1.7),ph=blockH+fs*1.7,px=cx-pw/2,py=cy-ph/2+fs*0.1,r=fs*0.7;
   const g=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(pw,ph)*0.72);
-  g.addColorStop(0,'rgba(8,14,28,'+(state.shade/100)+')');
-  g.addColorStop(1,'rgba(8,14,28,0)');
+  g.addColorStop(0,'rgba('+contrast.panel+','+(state.shade/100)+')');
+  g.addColorStop(1,'rgba('+contrast.panel+',0)');
   ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(px,py,pw,ph,r);ctx.fill();
  }
- // decorative line + diamond
- ctx.fillStyle=state.color;ctx.globalAlpha=.9;
+ // decorative line + diamond بلون النص نفسه، مع ظل متباين
+ ctx.fillStyle=state.color;ctx.globalAlpha=.95;
+ ctx.shadowColor=contrast.shadow;ctx.shadowBlur=fs*0.12;ctx.shadowOffsetY=fs*0.035;
  const dy=cy-blockH/2-fs*0.85;
  ctx.fillRect(cx-fs*1.6,dy-2,fs*1.25,4);ctx.fillRect(cx+fs*0.35,dy-2,fs*1.25,4);
  ctx.save();ctx.translate(cx,dy);ctx.rotate(Math.PI/4);ctx.fillRect(-fs*0.13,-fs*0.13,fs*0.26,fs*0.26);ctx.restore();
  ctx.globalAlpha=1;
  ctx.fillStyle=state.color;
- ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=fs*0.16;ctx.shadowOffsetY=fs*0.045;
+ ctx.strokeStyle=contrast.outline;ctx.lineJoin='round';ctx.miterLimit=2;
+ ctx.shadowColor=contrast.shadow;ctx.shadowBlur=fs*0.16;ctx.shadowOffsetY=fs*0.045;
  setFont(fs);
+ ctx.lineWidth=Math.max(2,fs*0.055);
  let y=cy-blockH/2+lh/2;
- for(const ln of lines){ctx.fillText(ln,cx,y);y+=lh;}
+ for(const ln of lines){ctx.strokeText(ln,cx,y);ctx.fillText(ln,cx,y);y+=lh;}
  if(ref){
   ctx.font='600 '+refFs+'px "Segoe UI",Tahoma,Arial,sans-serif';
-  ctx.globalAlpha=.95;ctx.fillText(ref,cx,y+refFs*0.55);ctx.globalAlpha=1;
+  ctx.lineWidth=Math.max(1.5,refFs*0.07);
+  ctx.globalAlpha=.97;ctx.strokeText(ref,cx,y+refFs*0.55);ctx.fillText(ref,cx,y+refFs*0.55);ctx.globalAlpha=1;
  }
  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  // إطار خفيف حول النص في المعاينة فقط ليدل على قابلية السحب، ولا يظهر في التصدير
@@ -248,7 +291,20 @@ function chipRow(id,key,attr,onPick){$(id).addEventListener('click',e=>{
  redraw();});}
 chipRow('ratioRow','ratio','ratio');
 chipRow('posRow','pos','pos',p=>{state.cx=0.5;state.cy=p==='top'?0.18:p==='bottom'?0.82:0.5;});
-chipRow('colorRow','color','color');
+function syncColorControls(color,custom){
+ const normalized=String(color).toLowerCase();
+ $('customColor').value=normalized;
+ $('colorValue').textContent=normalized.toUpperCase();
+ $('customColorWrap').classList.toggle('sel',!!custom);
+ if(custom)$('colorRow').querySelectorAll('.swatch').forEach(c=>c.classList.remove('sel'));
+}
+chipRow('colorRow','color','color',color=>syncColorControls(color,false));
+$('customColor').addEventListener('input',e=>{
+ state.color=e.target.value;
+ syncColorControls(state.color,true);
+ redraw();
+});
+syncColorControls(state.color,false);
 $('centerBtn').onclick=()=>{
  state.cx=0.5;state.cy=0.5;state.pos='center';
  $('posRow').querySelectorAll('.chip').forEach(c=>c.classList.toggle('sel',c.dataset.pos==='center'));
